@@ -1430,11 +1430,10 @@ export default function mainStoreActions() {
 			})
 		},
 		async refreshInternalAddresses() {
-			// A newer request or a change made here voids this response
-			const revision = ++this.internalAddressesRevision
+			const request = ++this.latestInternalAddressesRequest
 			try {
 				const addresses = await handleHttpAuthErrors(fetchInternalAddresses)
-				if (revision === this.internalAddressesRevision && Array.isArray(addresses)) {
+				if (request === this.latestInternalAddressesRequest && Array.isArray(addresses)) {
 					this.setInternalAddressesMutation(addresses)
 				}
 			} catch (error) {
@@ -1447,27 +1446,25 @@ export default function mainStoreActions() {
 		}) {
 			return handleHttpAuthErrors(async () => {
 				const internalAddress = await addInternalAddress(address, type)
+				this.refreshInternalAddresses()
 				if (internalAddress === null) {
 					logger.debug('internal address is already internal')
-					await this.refreshInternalAddresses()
 					return
 				}
 
 				this.addInternalAddressMutation(internalAddress)
-				this.internalAddressesRevision++
 				logger.debug('internal address added')
 			})
 		},
 		async removeInternalAddress({
-			id,
 			address,
 			type,
 		}) {
 			return handleHttpAuthErrors(async () => {
 				try {
 					await removeInternalAddress(address, type)
-					this.removeInternalAddressMutation({ addressId: id })
-					this.internalAddressesRevision++
+					this.removeInternalAddressMutation({ address, type })
+					this.refreshInternalAddresses()
 					logger.debug('internal address removed')
 				} catch (error) {
 					logger.error('could not delete internal address', { error })
@@ -2310,13 +2307,13 @@ export default function mainStoreActions() {
 			this.tagList.push(tag.id)
 		},
 		addInternalAddressMutation(address) {
-			this.internalAddress = [...this.internalAddress.filter(({ id }) => id !== address.id), address]
+			this.internalAddress = [...this.internalAddress.filter((entry) => entry.address !== address.address || entry.type !== address.type), address]
 		},
 		setInternalAddressesMutation(addresses) {
 			this.internalAddress = addresses
 		},
-		removeInternalAddressMutation({ addressId }) {
-			this.internalAddress = this.internalAddress.filter((address) => address.id !== addressId)
+		removeInternalAddressMutation({ address, type }) {
+			this.internalAddress = this.internalAddress.filter((entry) => entry.address !== address || entry.type !== type)
 		},
 		deleteTagMutation({ tagId }) {
 			this.tagList = this.tagList.filter((id) => id !== tagId)

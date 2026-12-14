@@ -180,9 +180,8 @@ export default {
 
 	methods: {
 		async removeInternalAddress(sender) {
-			// Remove the item immediately
 			try {
-				await this.mainStore.removeInternalAddress({ id: sender.id, address: sender.address, type: sender.type })
+				await this.mainStore.removeInternalAddress(sender)
 			} catch (error) {
 				logger.error(`Could not remove internal address ${sender.email}`, {
 					error,

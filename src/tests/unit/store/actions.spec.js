@@ -4,6 +4,7 @@
  */
 
 import { showError, TOAST_DEFAULT_TIMEOUT } from '@nextcloud/dialogs'
+import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { curry, range, reverse } from 'ramda'
 import * as AccountService from '../../../service/AccountService.js'
@@ -1665,6 +1666,9 @@ describe('Vuex store actions', () => {
 		})
 	})
 
+	const exampleDomain = { id: 3, address: 'example.test', type: 'domain' }
+	const bob = { id: 7, address: 'bob@other.test', type: 'individual' }
+
 	describe('addInternalAddress', () => {
 		it('adds the created internal address', async () => {
 			const internalAddress = { id: 3, address: 'example.test', type: 'domain' }
@@ -1687,20 +1691,57 @@ describe('Vuex store actions', () => {
 		})
 
 		it('lists an address another device added already', async () => {
-			const internalAddress = { id: 3, address: 'example.test', type: 'domain' }
 			InternalAddressService.addInternalAddress.mockResolvedValueOnce(null)
-			InternalAddressService.fetchInternalAddresses.mockResolvedValueOnce([internalAddress])
+			InternalAddressService.fetchInternalAddresses.mockResolvedValueOnce([exampleDomain])
+
+			await store.addInternalAddress({ address: 'example.test', type: 'domain' })
+			await flushPromises()
+
+			expect(store.getInternalAddresses).toEqual([exampleDomain])
+		})
+
+		it('applies changes from other devices after adding', async () => {
+			InternalAddressService.addInternalAddress.mockResolvedValueOnce(exampleDomain)
+			InternalAddressService.fetchInternalAddresses.mockResolvedValueOnce([bob, exampleDomain])
+
+			await store.addInternalAddress({ address: 'example.test', type: 'domain' })
+			await flushPromises()
+
+			expect(store.getInternalAddresses).toEqual([bob, exampleDomain])
+		})
+
+		it('lists an address once if it is already listed under another id', async () => {
+			store.addInternalAddressMutation({ ...exampleDomain, id: 9 })
+			InternalAddressService.addInternalAddress.mockResolvedValueOnce(exampleDomain)
 
 			await store.addInternalAddress({ address: 'example.test', type: 'domain' })
 
-			expect(store.getInternalAddresses).toEqual([internalAddress])
+			expect(store.getInternalAddresses).toEqual([exampleDomain])
+		})
+	})
+
+	describe('removeInternalAddress', () => {
+		it('applies changes from other devices after removing', async () => {
+			store.addInternalAddressMutation(exampleDomain)
+			InternalAddressService.fetchInternalAddresses.mockResolvedValueOnce([bob])
+
+			await store.removeInternalAddress(exampleDomain)
+			await flushPromises()
+
+			expect(InternalAddressService.removeInternalAddress).toHaveBeenCalledWith('example.test', 'domain')
+			expect(store.getInternalAddresses).toEqual([bob])
+		})
+
+		it('removes an address listed under another id', async () => {
+			store.addInternalAddressMutation({ ...exampleDomain, id: 9 })
+
+			await store.removeInternalAddress(exampleDomain)
+
+			expect(store.getInternalAddresses).toEqual([])
 		})
 	})
 
 	describe('refreshInternalAddresses', () => {
-		const exampleDomain = { id: 3, address: 'example.test', type: 'domain' }
-		const bob = { id: 7, address: 'bob@other.test', type: 'individual' }
-
 		it('applies changes from other devices', async () => {
 			store.addInternalAddressMutation(bob)
 			InternalAddressService.fetchInternalAddresses.mockResolvedValueOnce([exampleDomain])
@@ -1747,18 +1788,6 @@ describe('Vuex store actions', () => {
 			await earlier
 
 			expect(store.getInternalAddresses).toEqual([bob])
-		})
-
-		it('lists an address once if the refresh brings it before it was added here', async () => {
-			InternalAddressService.fetchInternalAddresses.mockResolvedValueOnce([exampleDomain])
-			InternalAddressService.addInternalAddress.mockImplementationOnce(async () => {
-				await store.refreshInternalAddresses()
-				return exampleDomain
-			})
-
-			await store.addInternalAddress({ address: 'example.test', type: 'domain' })
-
-			expect(store.getInternalAddresses).toEqual([exampleDomain])
 		})
 
 		it('keeps the known addresses if the response is not a list', async () => {
