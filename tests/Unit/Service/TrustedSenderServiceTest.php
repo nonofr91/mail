@@ -214,7 +214,7 @@ final class TrustedSenderServiceTest extends TestCase {
 		$uid = 'greta';
 		$email = 'christoph@next.cloud';
 		$this->normalizer->expects($this->never())
-			->method('normalize');
+			->method($this->anything());
 		$this->mapper->expects($this->never())
 			->method('create');
 		$this->mapper->expects($this->once())
@@ -227,35 +227,6 @@ final class TrustedSenderServiceTest extends TestCase {
 			'individual',
 			false
 		);
-	}
-
-	public function testRemoveTrustRemovesTheNormalizedEntryToo(): void {
-		$this->normalizer->method('tryNormalize')
-			->with('xn--bcher-kva.example', 'domain')
-			->willReturn('bücher.example');
-		$removed = [];
-		$this->mapper->expects($this->exactly(2))
-			->method('remove')
-			->willReturnCallback(function (string $uid, string $email, string $type) use (&$removed): void {
-				$removed[] = ['uid' => $uid, 'email' => $email, 'type' => $type];
-			});
-
-		$this->service->trust('alice', 'xn--bcher-kva.example', 'domain', false);
-
-		$this->assertEqualsCanonicalizing([
-			['uid' => 'alice', 'email' => 'xn--bcher-kva.example', 'type' => 'domain'],
-			['uid' => 'alice', 'email' => 'bücher.example', 'type' => 'domain'],
-		], $removed);
-	}
-
-	public function testRemoveTrustOfAStoredFormRemovesItOnce(): void {
-		$this->normalizer->method('tryNormalize')
-			->willReturnArgument(0);
-		$this->mapper->expects($this->once())
-			->method('remove')
-			->with('alice', 'bücher.example', 'domain');
-
-		$this->service->trust('alice', 'bücher.example', 'domain', false);
 	}
 
 	public function testRemoveTrustAcceptsAnUnknownType(): void {

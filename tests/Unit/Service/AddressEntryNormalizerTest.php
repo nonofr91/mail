@@ -150,23 +150,6 @@ final class AddressEntryNormalizerTest extends TestCase {
 		$this->normalizer->normalize($domain, AddressEntryType::Domain);
 	}
 
-	public function testTryNormalizeReturnsTheStoredForm(): void {
-		$this->assertSame('bücher.example', $this->normalizer->tryNormalize('xn--bcher-kva.example', 'domain'));
-	}
-
-	public static function provideInvalidEntries(): \Iterator {
-		yield 'invalid domain' => ['not valid', 'domain'];
-		yield 'invalid address' => ['alice', 'individual'];
-		yield 'unknown type' => ['example.test', 'group'];
-	}
-
-	/**
-	 * @dataProvider provideInvalidEntries
-	 */
-	public function testTryNormalizeReturnsNullForAnInvalidEntry(string $value, string $type): void {
-		$this->assertNull($this->normalizer->tryNormalize($value, $type));
-	}
-
 	public function testAcceptsAStoredFormOf254Octets(): void {
 		$domain = self::internationalizedDomain(254);
 

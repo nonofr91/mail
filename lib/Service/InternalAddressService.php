@@ -29,10 +29,7 @@ class InternalAddressService implements IInternalAddressService {
 	#[\Override]
 	public function add(string $uid, string $address, string $type, ?bool $trust = true): ?InternalAddress {
 		if (!$trust) {
-			// Valid values are stored normalized, older entries as they were entered
-			foreach (array_unique([$address, $this->normalizer->tryNormalize($address, $type) ?? $address]) as $storedAddress) {
-				$this->mapper->remove($uid, $storedAddress, $type);
-			}
+			$this->mapper->remove($uid, $address, $type);
 			return null;
 		}
 

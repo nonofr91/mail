@@ -47,22 +47,6 @@ class AddressEntryNormalizer {
 	}
 
 	/**
-	 * @return string|null the stored form of $value, or null if $value or $type is invalid
-	 */
-	public function tryNormalize(string $value, string $type): ?string {
-		$entryType = AddressEntryType::tryFrom($type);
-		if ($entryType === null) {
-			return null;
-		}
-
-		try {
-			return $this->normalize($value, $entryType);
-		} catch (InvalidAddressException) {
-			return null;
-		}
-	}
-
-	/**
 	 * @throws InvalidAddressException
 	 */
 	private function normalizeAddress(string $value): string {

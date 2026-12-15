@@ -55,10 +55,7 @@ class TrustedSenderService implements ITrustedSenderService {
 	#[\Override]
 	public function trust(string $uid, string $email, string $type, ?bool $trust = true): void {
 		if (!$trust) {
-			// Valid values are stored normalized, older entries as they were entered
-			foreach (array_unique([$email, $this->normalizer->tryNormalize($email, $type) ?? $email]) as $storedEmail) {
-				$this->mapper->remove($uid, $storedEmail, $type);
-			}
+			$this->mapper->remove($uid, $email, $type);
 			return;
 		}
 

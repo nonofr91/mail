@@ -133,7 +133,7 @@ final class InternalAddressServiceTest extends TestCase {
 
 	public function testRemove(): void {
 		$this->normalizer->expects($this->never())
-			->method('normalize');
+			->method($this->anything());
 		$this->mapper->expects($this->never())
 			->method('create');
 		$this->mapper->expects($this->once())
@@ -143,35 +143,6 @@ final class InternalAddressServiceTest extends TestCase {
 		$internalAddress = $this->service->add('alice', 'example.test', 'domain', false);
 
 		$this->assertNull($internalAddress);
-	}
-
-	public function testRemoveRemovesTheNormalizedEntryToo(): void {
-		$this->normalizer->method('tryNormalize')
-			->with('xn--bcher-kva.example', 'domain')
-			->willReturn('bücher.example');
-		$removed = [];
-		$this->mapper->expects($this->exactly(2))
-			->method('remove')
-			->willReturnCallback(function (string $uid, string $address, string $type) use (&$removed): void {
-				$removed[] = ['uid' => $uid, 'address' => $address, 'type' => $type];
-			});
-
-		$this->service->add('alice', 'xn--bcher-kva.example', 'domain', false);
-
-		$this->assertEqualsCanonicalizing([
-			['uid' => 'alice', 'address' => 'xn--bcher-kva.example', 'type' => 'domain'],
-			['uid' => 'alice', 'address' => 'bücher.example', 'type' => 'domain'],
-		], $removed);
-	}
-
-	public function testRemoveOfAStoredFormRemovesItOnce(): void {
-		$this->normalizer->method('tryNormalize')
-			->willReturnArgument(0);
-		$this->mapper->expects($this->once())
-			->method('remove')
-			->with('alice', 'bücher.example', 'domain');
-
-		$this->service->add('alice', 'bücher.example', 'domain', false);
 	}
 
 	public function testRemoveAcceptsAnUnknownType(): void {
