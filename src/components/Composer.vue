@@ -932,10 +932,6 @@ export default {
 			return this.mainStore.getPreference('reply-mode', 'top') === 'top'
 		},
 
-		hasQuoteAboveReply() {
-			return (this.isReply || this.isForward) && !this.replyOnTop
-		},
-
 		canSend() {
 			if (this.wantsSmimeEncrypt && (!this.smimeCertificateForCurrentAlias || this.missingSmimeCertificatesForRecipients.length)) {
 				return false
@@ -1468,7 +1464,7 @@ export default {
 			if (!this.isDraft || this.changeSignature) {
 				this.insertSignature()
 			}
-			if (this.hasQuoteAboveReply) {
+			if ((this.isReply || this.isForward) && !this.replyOnTop) {
 				this.$refs.editor.editorExecute('moveCursorBelowQuote')
 			}
 			// TODO: the editor is recreated on editorMode change, so this re-appends the
