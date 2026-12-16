@@ -6,7 +6,10 @@
 import { Paragraph } from 'ckeditor5'
 import { vi } from 'vitest'
 import QuotePlugin from '../../../ckeditor/quote/QuotePlugin.js'
+import { TRIGGER_EDITOR_READY } from '../../../ckeditor/signature/InsertSignatureCommand.js'
 import SignaturePlugin from '../../../ckeditor/signature/SignaturePlugin.js'
+import { buildReplyBody } from '../../../ReplyBuilder.js'
+import { html } from '../../../util/text.js'
 import VirtualTestEditor from '../../virtualtesteditor.js'
 
 describe('QuotePlugin', () => {
@@ -95,6 +98,20 @@ describe('QuotePlugin', () => {
 
 			expect(editor.model.document.selection.getFirstPosition().path).toEqual([0, 0])
 			expect(editor.editing.view.scrollToTheSelection).not.toHaveBeenCalled()
+		})
+
+		it.each([
+			['below', false, ['quote', 'paragraph', 'paragraph', 'signature'], [1, 0]],
+			['above', true, ['signature', 'quote', 'paragraph', 'paragraph'], [2, 0]],
+		])('moves the cursor below the quote of a bottom reply with the signature %s the quote', async (position, signatureAboveQuote, children, path) => {
+			const editor = await createEditor(buildReplyBody(html('<p>quoted</p>'), { label: 'Dan', email: 'dan@example.com' }, 1765000000, false).value)
+
+			editor.execute('insertSignature', TRIGGER_EDITOR_READY, '<p>regards</p>', signatureAboveQuote, false)
+			editor.execute('moveCursorBelowQuote')
+
+			const root = editor.model.document.getRoot()
+			expect(Array.from(root.getChildren(), (child) => child.name)).toEqual(children)
+			expect(editor.model.document.selection.getFirstPosition().path).toEqual(path)
 		})
 
 		it('moves the cursor in a read-only editor', async () => {
