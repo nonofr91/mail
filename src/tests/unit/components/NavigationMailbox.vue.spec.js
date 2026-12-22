@@ -605,7 +605,19 @@ describe('NavigationMailbox', () => {
 	})
 
 	describe('marking all messages as read', () => {
+		function addIndividualAccount(mailboxes) {
+			store.$state.accountList.push(13)
+			store.$state.accountsUnmapped[13] = { id: 13, accountId: 13, mailboxes: mailboxes.map((mb) => mb.id) }
+			for (const mailbox of mailboxes) {
+				store.$state.mailboxes[mailbox.id] = mailbox
+			}
+			store.getMailboxes = vi.fn().mockImplementation(
+				(accountId) => store.$state.accountsUnmapped[accountId].mailboxes.map((id) => store.$state.mailboxes[id]),
+			)
+		}
+
 		it('is offered for the unified inbox', () => {
+			addIndividualAccount([{ id: 42, accountId: 13, specialRole: 'inbox', myAcls: 'lrs' }])
 			const view = mountMailbox([], {
 				account: { isUnified: true },
 				mailbox: { isUnified: true, specialRole: 'inbox', specialUse: ['inbox'] },
@@ -613,6 +625,16 @@ describe('NavigationMailbox', () => {
 
 			expect(view.vm.canMarkAllAsRead).toBe(true)
 			expect(view.vm.hasMessageActions).toBe(false)
+		})
+
+		it('is not offered for the unified inbox when no individual inbox grants the seen right', () => {
+			addIndividualAccount([{ id: 42, accountId: 13, specialRole: 'inbox', myAcls: 'lr' }])
+			const view = mountMailbox([], {
+				account: { isUnified: true },
+				mailbox: { isUnified: true, specialRole: 'inbox', specialUse: ['inbox'] },
+			})
+
+			expect(view.vm.canMarkAllAsRead).toBe(false)
 		})
 
 		it.each([
