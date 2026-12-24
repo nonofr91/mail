@@ -148,7 +148,7 @@ import useOutboxStore from '../outboxStore.js'
 
 const sliceToPage = slice(0, PAGE_SIZE)
 
-const findIndividualMailboxes = curry((getMailboxes, specialRole) => pipe(
+export const findIndividualMailboxes = curry((getMailboxes, specialRole) => pipe(
 	filter(complement(prop('isUnified'))),
 	map(prop('id')),
 	map(getMailboxes),
