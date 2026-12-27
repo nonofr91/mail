@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   label:
-    runs-on: ubuntu-latest-low
+    runs-on: ubuntu-latest
 
     if: github.event.issue.type == null
 
