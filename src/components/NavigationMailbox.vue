@@ -215,6 +215,7 @@ import { getMailboxStatus, repairMailbox } from '../service/MailboxService.js'
 import { clearCache } from '../service/MessageService.js'
 import { PRIORITY_INBOX_ID } from '../store/constants.js'
 import useMainStore from '../store/mainStore.js'
+import { findIndividualMailboxes } from '../store/mainStore/actions.js'
 import { mailboxHasRights } from '../util/acl.js'
 
 export default {
@@ -328,7 +329,15 @@ export default {
 
 		canMarkAllAsRead() {
 			if (this.mailbox.isUnified) {
-				return this.mailbox.specialRole === 'inbox'
+				if (this.mailbox.specialRole !== 'inbox') {
+					return false
+				}
+				// Marking the unified inbox as read fans out to the individual
+				// inboxes holding the seen right — when none does, the action is
+				// a no-op and the menu item is better hidden
+				const findIndividual = findIndividualMailboxes(this.mainStore.getMailboxes, this.mailbox.specialRole)
+				return findIndividual(this.mainStore.getAccounts)
+					.some((mailbox) => mailboxHasRights(mailbox, 's'))
 			}
 			return this.hasMessageActions && this.hasSeenAcl
 		},
