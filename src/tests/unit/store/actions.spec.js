@@ -2578,6 +2578,39 @@ describe('Vuex store actions', () => {
 		})
 	})
 
+	describe('processHtmlBody', () => {
+		it('keeps notes:// destinations on anchors', async () => {
+			MessageService.fetchMessageHtmlBody.mockResolvedValue(
+				'<p><a href="notes://server/db.nsf">Open database</a></p>',
+			)
+
+			const html = await store.processHtmlBody(123)
+
+			expect(html).toContain('href="notes://server/db.nsf"')
+		})
+
+		it('does not keep notes:// on embedded resources', async () => {
+			MessageService.fetchMessageHtmlBody.mockResolvedValue(
+				'<p><img src="notes://server/db.nsf" alt="icon"></p>',
+			)
+
+			const html = await store.processHtmlBody(123)
+
+			expect(html).not.toContain('notes://')
+		})
+
+		it('still strips disallowed schemes from anchors', async () => {
+			MessageService.fetchMessageHtmlBody.mockResolvedValue(
+				'<p><a href="javascript:alert(1)">click</a></p>',
+			)
+
+			const html = await store.processHtmlBody(123)
+
+			expect(html).not.toContain('javascript:')
+			expect(html).toContain('click')
+		})
+	})
+
 	describe('S/MIME certificate lookups', () => {
 		it('skips unreadable certificates when looking up by email', () => {
 			store.smimeCertificates = [

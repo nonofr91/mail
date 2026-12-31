@@ -137,6 +137,18 @@ import {
 } from '../constants.js'
 import useOutboxStore from '../outboxStore.js'
 
+// The server-side purifier keeps notes:// on links but not on embedded
+// resources (NotesURIScheme::$browsable); DOMPurify's default URI allowlist
+// strips the scheme everywhere. Keep it on anchor hrefs so the composer does
+// not silently drop Notes destinations on reply/forward.
+DOMPurify.addHook('uponSanitizeAttribute', (node, hookEvent) => {
+	if (node.nodeName === 'A'
+		&& hookEvent.attrName === 'href'
+		&& hookEvent.attrValue.toLowerCase().startsWith('notes:')) {
+		hookEvent.forceKeepAttr = true
+	}
+})
+
 /**
  * @todo Type definition for ComposerSessionData is incomplete
  *
